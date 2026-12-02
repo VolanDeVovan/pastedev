@@ -40,7 +40,7 @@ const editingSlug = ref<string | null>(null);
 //   * Edit flow: the server's response to /settings carries the absolute
 //     `expires_at` we should show next. We park it in `serverExpiresAt`
 //     and PolicyBar reads from there.
-const visibility = ref<Visibility>('public');
+const visibility = ref<Visibility>('private');
 const burnAfterRead = ref(false);
 const lifetimeKey = ref<LifetimeKey>('never');
 const serverExpiresAt = ref<string | null>(null);

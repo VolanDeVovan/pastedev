@@ -43,7 +43,7 @@ pub async fn run(args: Args<'_>) -> Result<()> {
             kind,
             name: name.clone(),
             body,
-            visibility: args.visibility,
+            visibility: Some(args.visibility.unwrap_or_default()),
             lifetime_seconds: args.lifetime_seconds,
             burn_after_read: Some(args.burn_after_read),
         })

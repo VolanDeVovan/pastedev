@@ -34,13 +34,11 @@ impl FromStr for SnippetType {
     }
 }
 
-/// Snippet visibility. `public` is the default — anyone can fetch the slug.
-/// `private` requires the caller to be an authenticated, approved user.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Visibility {
-    #[default]
     Public,
+    #[default]
     Private,
 }
 
@@ -50,6 +48,10 @@ impl Visibility {
             Visibility::Public => "public",
             Visibility::Private => "private",
         }
+    }
+
+    fn of_servers_predating_visibility() -> Self {
+        Visibility::Public
     }
 }
 
@@ -93,7 +95,7 @@ pub struct Snippet {
     pub owner: SnippetOwner,
     pub url: String,
     pub raw_url: String,
-    #[serde(default)]
+    #[serde(default = "Visibility::of_servers_predating_visibility")]
     pub visibility: Visibility,
     /// When true, the first non-owner view stamps `first_viewed_at` and
     /// tightens `expires_at` down to `now() + 15min`. Stays a separate
@@ -125,7 +127,7 @@ pub struct SnippetListItem {
     pub name: Option<String>,
     pub size_bytes: i32,
     pub views: i32,
-    #[serde(default)]
+    #[serde(default = "Visibility::of_servers_predating_visibility")]
     pub visibility: Visibility,
     #[serde(default)]
     pub burn_after_read: bool,
@@ -207,4 +209,26 @@ where
 pub struct ListSnippetsResponse {
     pub items: Vec<SnippetListItem>,
     pub next_cursor: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn omitted_visibility_is_private() {
+        let req: CreateSnippetRequest =
+            serde_json::from_str(r#"{"type":"code","name":null,"body":"x"}"#).unwrap();
+        assert_eq!(req.visibility.unwrap_or_default(), Visibility::Private);
+    }
+
+    #[test]
+    fn reply_without_visibility_reads_as_public() {
+        let item: SnippetListItem = serde_json::from_str(
+            r#"{"slug":"abc","type":"code","name":null,"size_bytes":1,"views":0,
+                "created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}"#,
+        )
+        .unwrap();
+        assert_eq!(item.visibility, Visibility::Public);
+    }
 }

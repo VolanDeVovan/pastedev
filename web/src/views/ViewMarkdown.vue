@@ -104,11 +104,11 @@ const canEdit = (s: Snippet | null) => !!s && auth.user?.username === s.owner.us
 
 <template>
   <Shell>
-    <div class="max-w-[720px] mx-auto px-4 md:px-7 py-5 md:py-8">
+    <div class="max-w-6xl mx-auto px-4 md:px-7 py-5 md:py-8">
       <div v-if="error" class="text-[12px] text-danger mb-4">{{ error }}</div>
       <div v-if="snippet">
-        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-4">
-          <div class="min-w-0">
+        <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 mb-4">
+          <div class="min-w-0 flex-1 basis-96">
             <div class="flex items-center gap-2 text-[11px] tracking-widest uppercase text-text-dim">
               <span>markdown</span>
               <span class="text-text-muted">·</span>

@@ -55,7 +55,7 @@ enum Cmd {
         /// Display filename.
         #[arg(long)]
         name: Option<String>,
-        /// Snippet visibility — public (default) or private (auth required to view).
+        /// Snippet visibility — private (default, sign-in required to view) or public (anyone with the link).
         #[arg(long, value_enum)]
         visibility: Option<VisibilityArg>,
         /// Lifetime from creation. Accepts `15m`, `2h`, `1d`, `1w`, or seconds.
