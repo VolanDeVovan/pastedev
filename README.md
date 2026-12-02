@@ -1,6 +1,6 @@
 # pastedev
 
-A self-hostable service for sharing pieces of code, Markdown pages, and standalone HTML files behind short links. Read access is public; publishing is gated.
+A self-hostable service for sharing pieces of code, Markdown pages, and standalone HTML files behind short links. New snippets are readable by any signed-in user by default, or by anyone with the link when published as public; publishing is gated.
 
 The idea grew out of a very specific itch: when an agent generates a document — a report, a note, a small one-page tool, an HTML mock — there is no good way to actually share that with another human. Pasting walls of Markdown or HTML into a chat is awful. `pastedev` exists so the agent (or you) can push the artifact to a URL in one call, and the recipient just opens a link.
 
@@ -37,11 +37,11 @@ pastedev-cli auth --base-url https://paste.example.com pds_live_...
 
 ```sh
 pastedev-cli publish report.md
-pastedev-cli publish secret.md --visibility private --lifetime 1d
-pastedev-cli settings <slug> --visibility public --no-lifetime
+pastedev-cli publish demo.html --visibility public --lifetime 1d
+pastedev-cli settings <slug> --visibility private --no-lifetime
 ```
 
-`--visibility private` requires sign-in to view; `--lifetime` takes `15m`, `2h`, `1d`, `1w` or seconds; `--burn-after-read` expires the snippet 15 minutes after the first non-owner view.
+Snippets are private by default: only signed-in users can open them. `--visibility public` opens one to anyone with the link. `--lifetime` takes `15m`, `2h`, `1d`, `1w` or seconds; `--burn-after-read` expires the snippet 15 minutes after the first non-owner view.
 
 ### Wire it into an MCP agent
 

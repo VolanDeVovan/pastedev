@@ -110,6 +110,15 @@ fn error_reply(id: Value, code: i32, message: &str) -> Value {
     })
 }
 
+fn visibility_property() -> Value {
+    json!({
+        "type": "string",
+        "enum": ["private", "public"],
+        "description": "`private`: only signed-in users of this pastedev instance can open it. \
+                        `public`: anyone with the link can open it, and link previews show its title."
+    })
+}
+
 fn tool_definitions() -> Vec<Value> {
     vec![
         json!({
@@ -121,8 +130,9 @@ fn tool_definitions() -> Vec<Value> {
         json!({
             "name": "pastedev_publish",
             "description": "Create a new snippet with an in-memory body. \
-                            Optional `visibility` (public/private), \
-                            `lifetime_seconds` (60..=31_536_000), and \
+                            `visibility` defaults to `private` (signed-in users only); \
+                            pass `public` to make it readable by anyone with the link. \
+                            Optional `lifetime_seconds` (60..=31_536_000) and \
                             `burn_after_read` (15 min after first non-owner view).",
             "inputSchema": {
                 "type": "object",
@@ -130,7 +140,7 @@ fn tool_definitions() -> Vec<Value> {
                     "type": { "type": "string", "enum": ["code", "markdown", "html"] },
                     "body": { "type": "string" },
                     "name": { "type": "string" },
-                    "visibility": { "type": "string", "enum": ["public", "private"] },
+                    "visibility": visibility_property(),
                     "lifetime_seconds": {
                         "type": "integer",
                         "minimum": LIFETIME_SECONDS_MIN,
@@ -148,14 +158,14 @@ fn tool_definitions() -> Vec<Value> {
             "description": "Create a snippet whose body is read from a local file path. \
                             Type is inferred from extension if not provided. \
                             Accepts the same visibility / lifetime_seconds / burn_after_read \
-                            options as pastedev_publish.",
+                            options as pastedev_publish; `visibility` defaults to `private`.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "file_path": { "type": "string" },
                     "type": { "type": "string", "enum": ["code", "markdown", "html"] },
                     "name": { "type": "string" },
-                    "visibility": { "type": "string", "enum": ["public", "private"] },
+                    "visibility": visibility_property(),
                     "lifetime_seconds": {
                         "type": "integer",
                         "minimum": LIFETIME_SECONDS_MIN,
@@ -228,7 +238,7 @@ fn tool_definitions() -> Vec<Value> {
                 "type": "object",
                 "properties": {
                     "slug": { "type": "string" },
-                    "visibility": { "type": "string", "enum": ["public", "private"] },
+                    "visibility": visibility_property(),
                     "lifetime_seconds": {
                         "type": ["integer", "null"],
                         "minimum": LIFETIME_SECONDS_MIN,
@@ -310,7 +320,7 @@ async fn call_publish(client: &ApiClient, args: Value) -> Result<Value> {
             kind,
             name,
             body: body.to_string(),
-            visibility,
+            visibility: Some(visibility),
             lifetime_seconds,
             burn_after_read,
         })
@@ -318,14 +328,15 @@ async fn call_publish(client: &ApiClient, args: Value) -> Result<Value> {
     Ok(serde_json::to_value(&snippet)?)
 }
 
-/// Parse the optional sharing-policy fields from a `tools/call` arguments
-/// object. Returns `(visibility, lifetime_seconds, burn_after_read)` triples
-/// — `None`/`None`/`None` when the caller didn't supply them.
-fn parse_publish_opts(args: &Value) -> Result<(Option<Visibility>, Option<i32>, Option<bool>)> {
-    let visibility = match args.get("visibility").and_then(|v| v.as_str()) {
-        None => None,
-        Some(s) => Some(s.parse::<Visibility>().map_err(|_| anyhow!("invalid visibility"))?),
-    };
+fn parse_visibility(args: &Value) -> Result<Option<Visibility>> {
+    args.get("visibility")
+        .and_then(|v| v.as_str())
+        .map(|s| s.parse::<Visibility>().map_err(|_| anyhow!("invalid visibility")))
+        .transpose()
+}
+
+fn parse_publish_opts(args: &Value) -> Result<(Visibility, Option<i32>, Option<bool>)> {
+    let visibility = parse_visibility(args)?.unwrap_or_default();
     let lifetime_seconds = match args.get("lifetime_seconds").and_then(|v| v.as_i64()) {
         None => None,
         Some(n) => {
@@ -379,7 +390,7 @@ async fn call_publish_file(client: &ApiClient, args: Value) -> Result<Value> {
             kind,
             name,
             body,
-            visibility,
+            visibility: Some(visibility),
             lifetime_seconds,
             burn_after_read,
         })
@@ -427,10 +438,7 @@ async fn call_edit(client: &ApiClient, args: Value) -> Result<Value> {
 
 async fn call_settings(client: &ApiClient, args: Value) -> Result<Value> {
     let slug = args.get("slug").and_then(|v| v.as_str()).context("slug is required")?;
-    let visibility = match args.get("visibility").and_then(|v| v.as_str()) {
-        None => None,
-        Some(s) => Some(s.parse::<Visibility>().map_err(|_| anyhow!("invalid visibility"))?),
-    };
+    let visibility = parse_visibility(&args)?;
     // Distinguish "field absent" from "explicit null" so we map cleanly onto
     // the wire's three-state contract (leave / clear / set).
     let lifetime_seconds = match args.get("lifetime_seconds") {
