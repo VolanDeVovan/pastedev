@@ -143,11 +143,8 @@ function ago(iso: string): string {
 <template>
   <Shell>
     <div>
-      <!-- Header strip — `padding: 20px 28px 12px` per screens.jsx ViewCode,
-           with a divider underneath. Stacks on mobile so the action row
-           doesn't elbow the title off-screen. -->
-      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 px-4 md:px-7 pt-5 md:pt-5 pb-3 border-b border-border">
-        <div class="min-w-0">
+      <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 px-4 md:px-7 pt-5 md:pt-5 pb-3 border-b border-border">
+        <div class="min-w-0 flex-1 basis-96">
           <div v-if="snippet" class="text-[16px] md:text-[18px] tracking-tight break-words">
             {{ snippet.name ?? '(untitled)' }}
           </div>
